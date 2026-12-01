@@ -5,6 +5,9 @@ import com.kuznetsova.online_shop.repositories.CategoryRepository;
 import com.kuznetsova.online_shop.repositories.UserRepository;
 import com.kuznetsova.online_shop.services.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,24 +34,26 @@ public class ProductController {
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
-            Model model, Principal principal) {
+            @RequestParam(defaultValue = "0") int page,
+            Model model,
+            Principal principal) {
 
-        List<Product> products;
-
-        if (id != null) {
-            products = productService.findById(id).map(List::of).orElse(List.of());
-        } else {
-            String searchTitle = (title != null) ? title.trim() : "";
-            products = productService.searchProducts(searchTitle, categoryId, minPrice, maxPrice)
-                    .stream().limit(50).toList();
-        }
         if (principal != null) {
             userRepository.findByEmail(principal.getName())
                     .ifPresent(user -> model.addAttribute("currentUser", user));
         }
 
+        Page<Product> productPage;
 
-        model.addAttribute("products", products);
+        if (id != null) {
+            List<Product> singleProduct = productService.findById(id).map(List::of).orElse(List.of());
+            productPage = new PageImpl<>(singleProduct);
+        } else {
+            String searchTitle = (title != null) ? title.trim() : "";
+            productPage = productService.searchProducts(searchTitle, categoryId, minPrice, maxPrice, PageRequest.of(page, 20));
+        }
+
+        model.addAttribute("productPage", productPage);
         model.addAttribute("categories", categoryRepository.findAll());
         return "products/index";
     }

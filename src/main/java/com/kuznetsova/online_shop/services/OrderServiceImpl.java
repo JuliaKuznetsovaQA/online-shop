@@ -4,11 +4,12 @@ import com.kuznetsova.online_shop.models.Order;
 import com.kuznetsova.online_shop.models.OrderItem;
 import com.kuznetsova.online_shop.models.Product;
 import com.kuznetsova.online_shop.models.User;
-import com.kuznetsova.online_shop.observers.OrderObserver;
+import com.kuznetsova.online_shop.observers.OrderCreatedEvent;
 import com.kuznetsova.online_shop.repositories.OrderRepository;
 import com.kuznetsova.online_shop.repositories.ProductRepository;
 import com.kuznetsova.online_shop.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +25,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
-    private final List<OrderObserver> observers;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(isolation = Isolation.REPEATABLE_READ)
@@ -77,7 +78,7 @@ public class OrderServiceImpl implements OrderService {
         Order savedOrder = orderRepository.save(order);
 
         // Оповещаем Наблюдателей
-        observers.forEach(observer -> observer.onOrderCreated(savedOrder));
+        eventPublisher.publishEvent(new OrderCreatedEvent(savedOrder));
 
         return savedOrder;
     }
@@ -92,5 +93,4 @@ public class OrderServiceImpl implements OrderService {
     public List<Order> getUserOrders(Long userId) {
         return orderRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }
-
 }

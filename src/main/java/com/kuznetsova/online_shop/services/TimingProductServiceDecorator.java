@@ -3,10 +3,11 @@ package com.kuznetsova.online_shop.services;
 import com.kuznetsova.online_shop.models.Product;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -29,12 +30,11 @@ public class TimingProductServiceDecorator implements ProductService {
     }
 
     @Override
-    public List<Product> searchProducts(String title, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice) {
+    public Page<Product> searchProducts(String title, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         long start = System.nanoTime();
-        List<Product> result = delegate.searchProducts(title, categoryId, minPrice, maxPrice);
+        Page<Product> result = delegate.searchProducts(title, categoryId, minPrice, maxPrice, pageable);
         long durationMs = (System.nanoTime() - start) / 1_000_000;
-        System.out.println("[DECORATOR LOG] Комбинированный поиск (" + result.size() + " шт.) занял: " + durationMs + " мс");
+        System.out.println("[DECORATOR LOG] Поиск (всего найдено: " + result.getTotalElements() + " шт.) занял: " + durationMs + " мс");
         return result;
     }
 }
-

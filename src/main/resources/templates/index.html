@@ -7,16 +7,30 @@
 </head>
 <body>
 <div class="container">
+    <div class="nav-bar">
+        <div>
+            <a href="/">Главная</a> |
+            <a href="/products">Каталог товаров</a> |
+            <a href="/orders">Корзина <span th:if="${session.cart != null && !session.cart.isEmpty()}" th:text="'(' + ${session.cart.size()} + ')'"></span></a> |
+            <a href="/orders/history">Мои заказы</a>
+        </div>
+
+        <div th:if="${currentUser == null}">
+            <a href="/login">Войти</a> |
+            <a href="/register">Регистрация</a>
+        </div>
+
+        <div th:if="${currentUser != null}" style="display: flex; gap: 12px; align-items: center;">
+            <span>Вы вошли как: <strong th:text="${currentUser.name}"></strong></span>
+            <form th:action="@{/logout}" method="post" style="margin: 0;">
+                <button type="submit" class="btn-secondary">Выйти</button>
+            </form>
+        </div>
+    </div>
+
     <h1>Добро пожаловать в Online Shop!</h1>
     <p>Вы можете свободно просматривать каталог товаров. Для оформления заказа войдите или зарегистрируйтесь.</p>
 
-    <ul>
-        <li><a href="/products">Перейти в каталог товаров</a></li>
-        <li><a href="/login">Войти в аккаунт</a></li>
-        <li><a href="/register">Зарегистрироваться</a></li>
-        <li><a href="/orders">Оформить заказ</a></li>
-        <li><a href="/orders/history">Мои заказы</a></li>
-    </ul>
 </div>
 </body>
 </html>

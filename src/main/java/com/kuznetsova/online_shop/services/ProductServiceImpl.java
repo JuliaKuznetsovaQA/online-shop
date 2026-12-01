@@ -3,10 +3,11 @@ package com.kuznetsova.online_shop.services;
 import com.kuznetsova.online_shop.models.Product;
 import com.kuznetsova.online_shop.repositories.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -21,11 +22,10 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public List<Product> searchProducts(String title, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice) {
+    public Page<Product> searchProducts(String title, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         if ((title == null || title.isBlank()) && categoryId == null && minPrice != null && maxPrice != null) {
-            return productRepository.findByPriceBetween(minPrice, maxPrice);
+            return productRepository.findByPriceBetween(minPrice, maxPrice, pageable);
         }
-        return productRepository.searchProducts(title, categoryId, minPrice, maxPrice);
+        return productRepository.searchProducts(title, categoryId, minPrice, maxPrice, pageable);
     }
 }
-

@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import java.security.Principal;
+
 @Controller
 @RequiredArgsConstructor
 public class AuthController {
@@ -20,7 +22,11 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
 
     @GetMapping("/")
-    public String homePage() {
+    public String homePage(Model model, Principal principal) {
+        if (principal != null) {
+            userRepository.findByEmail(principal.getName())
+                    .ifPresent(user -> model.addAttribute("currentUser", user));
+        }
         return "index";
     }
 

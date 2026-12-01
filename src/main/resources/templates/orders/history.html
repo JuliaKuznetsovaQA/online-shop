@@ -7,15 +7,30 @@
 </head>
 <body>
 <div class="container">
+    <div class="nav-bar">
+        <div>
+            <a href="/">Главная</a> |
+            <a href="/products">Каталог товаров</a> |
+            <a href="/orders">Корзина <span th:if="${session.cart != null && !session.cart.isEmpty()}" th:text="'(' + ${session.cart.size()} + ')'"></span></a> |
+            <a href="/orders/history">Мои заказы</a>
+        </div>
+
+        <div th:if="${currentUser == null}">
+            <a href="/login">Войти</a> |
+            <a href="/register">Регистрация</a>
+        </div>
+
+        <div th:if="${currentUser != null}" style="display: flex; gap: 12px; align-items: center;">
+            <span>Вы вошли как: <strong th:text="${currentUser.name}"></strong></span>
+            <form th:action="@{/logout}" method="post" style="margin: 0;">
+                <button type="submit" class="btn-secondary">Выйти</button>
+            </form>
+        </div>
+    </div>
+
     <div th:if="${param.success}" style="color: green;">Заказ успешно оформлен!</div>
 
-    <h2>История заказов</h2>
-
-    <p>
-        <a href="/">На главную</a> |
-        <a href="/products">Каталог товаров</a> |
-        <a href="/orders/history">История заказов</a>
-    </p>
+    <h2>Мои заказы</h2>
 
     <table>
         <thead>
