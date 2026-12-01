@@ -2,10 +2,13 @@ package com.kuznetsova.online_shop.utils;
 
 import com.kuznetsova.online_shop.models.Category;
 import com.kuznetsova.online_shop.models.Product;
+import com.kuznetsova.online_shop.models.User;
 import com.kuznetsova.online_shop.repositories.CategoryRepository;
 import com.kuznetsova.online_shop.repositories.ProductRepository;
+import com.kuznetsova.online_shop.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -19,6 +22,8 @@ public class DataInitializer implements CommandLineRunner {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private  final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public void run(String... args) {
@@ -64,5 +69,13 @@ public class DataInitializer implements CommandLineRunner {
             }
             System.out.println("100 000 товаров успешно загружены в БД!");
         }
+        if (userRepository.findByEmail("admin@shop.ru").isEmpty()) {
+            User admin = new User();
+            admin.setName("Администратор");
+            admin.setEmail("admin@shop.ru");
+            admin.setPassword(passwordEncoder.encode("admin123"));
+            userRepository.save(admin);
+        }
+
     }
 }

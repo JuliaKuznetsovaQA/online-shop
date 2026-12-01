@@ -18,11 +18,12 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Пользователь с email " + email + " не найден"));
 
-        // Превращаем User в объект Spring Security
+        String role = user.getEmail().equals("admin@shop.ru") ? "ADMIN" : "USER";
+
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())
                 .password(user.getPassword())  // пароль хэшируется
-                .roles("USER")
+                .roles(role)
                 .build();
     }
 }
