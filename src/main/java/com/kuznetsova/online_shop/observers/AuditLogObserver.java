@@ -1,16 +1,15 @@
 package com.kuznetsova.online_shop.observers;
 
-import com.kuznetsova.online_shop.models.Order;
 import org.springframework.stereotype.Component;
 
 @Component
 public class AuditLogObserver implements OrderObserver {
     @Override
-    public void onOrderCreated(Order order) {
-        System.out.println("[OBSERVER - AUDIT] Зафиксирован заказ #" + order.getId() +
-                ": пользователь '" + order.getUser().getName() +
-                "', позиций в чеке: " + order.getItems().size() +
-                ", итого: " + order.getTotalPrice() + " руб.");
+    public void onOrderCreated(OrderCreatedEvent event) {
+        System.out.println("[OBSERVER - AUDIT] Зафиксирован заказ #" + event.orderId() +
+                ": пользователь '" + event.userName() +
+                "', позиций в чеке: " + event.itemsCount() +
+                ", итого: " + event.totalPrice() + " руб.");
     }
 }
 

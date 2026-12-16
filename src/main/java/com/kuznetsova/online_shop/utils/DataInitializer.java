@@ -7,7 +7,9 @@ import com.kuznetsova.online_shop.repositories.CategoryRepository;
 import com.kuznetsova.online_shop.repositories.ProductRepository;
 import com.kuznetsova.online_shop.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Random;
 
 @Component
+@Profile("!test")
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
@@ -25,6 +28,8 @@ public class DataInitializer implements CommandLineRunner {
     private  final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${app.seed.products-count:100000}")
+    private int productsCount;
     @Override
     public void run(String... args) {
         // Заполнение данными только если база пустая
@@ -43,13 +48,13 @@ public class DataInitializer implements CommandLineRunner {
 
             productRepository.saveAll(List.of(p1, p2, p3, p4, p5));
         }
-        if (productRepository.count() < 10_000) {
-            System.out.println("Начинаем генерацию 100 000 товаров...");
+        if (productRepository.count() < productsCount) {
+            System.out.println("Начинаем генерацию " + productsCount + " товаров...");
             List<Category> categories = categoryRepository.findAll();
             Random random = new Random();
             List<Product> batch = new ArrayList<>(10_000);
 
-            for (int i = 1; i <= 100_000; i++) {
+            for (int i = 1; i <= productsCount; i++) {
                 Category randomCat = categories.get(random.nextInt(categories.size()));
                 BigDecimal randomPrice = BigDecimal.valueOf(500 + random.nextInt(199_500)); // цена от 500 до 200 000
                 batch.add(new Product(
@@ -62,12 +67,12 @@ public class DataInitializer implements CommandLineRunner {
                 ));
 
                 // Сохраняем порциями по 10 000 штук, чтобы не перегружать память
-                if (batch.size() == 10_000) {
+                if (batch.size() == 10_000 || i == productsCount) {
                     productRepository.saveAll(batch);
                     batch.clear();
                 }
             }
-            System.out.println("100 000 товаров успешно загружены в БД!");
+            System.out.println(productsCount + " товаров успешно загружены в БД!");
         }
         if (userRepository.findByEmail("admin@shop.ru").isEmpty()) {
             User admin = new User();

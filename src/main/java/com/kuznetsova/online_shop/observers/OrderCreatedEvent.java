@@ -1,5 +1,11 @@
 package com.kuznetsova.online_shop.observers;
 
-import com.kuznetsova.online_shop.models.Order;
+import java.math.BigDecimal;
 
-public record OrderCreatedEvent(Order order) {}
+public record OrderCreatedEvent(
+        Long orderId,
+        String userName,
+        String userEmail,
+        int itemsCount,
+        BigDecimal totalPrice
+) {}

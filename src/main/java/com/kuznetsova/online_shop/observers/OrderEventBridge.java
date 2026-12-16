@@ -15,6 +15,6 @@ public class OrderEventBridge {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onOrderCommitted(OrderCreatedEvent event) {
-        observers.forEach(observer -> observer.onOrderCreated(event.order()));
+        observers.forEach(observer -> observer.onOrderCreated(event));
     }
 }

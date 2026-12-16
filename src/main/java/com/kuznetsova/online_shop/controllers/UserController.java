@@ -1,5 +1,6 @@
 package com.kuznetsova.online_shop.controllers;
 
+import com.kuznetsova.online_shop.dto.UserEditDto;
 import com.kuznetsova.online_shop.models.User;
 import com.kuznetsova.online_shop.repositories.UserRepository;
 import jakarta.validation.Valid;
@@ -52,18 +53,41 @@ public class UserController {
 
     @GetMapping("/{id}/edit")
     public String edit(@PathVariable("id") Long id, Model model) {
-        model.addAttribute("user", userRepository.findById(id).orElse(null));
+        User user = userRepository.findById(id).orElse(null);
+        if (user == null) {
+            return "redirect:/users";
+        }
+        UserEditDto dto = new UserEditDto(user.getId(), user.getName(), user.getEmail(), "");
+        model.addAttribute("user", dto);
         return "users/edit";
     }
 
     @PatchMapping("/{id}")
-    public String update(@PathVariable("id") Long id, @ModelAttribute("user") @Valid User user,
+    public String update(@PathVariable("id") Long id,
+                         @ModelAttribute("user") @Valid UserEditDto userEditDto,
                          BindingResult result) {
+        if (userEditDto.getPassword() != null && !userEditDto.getPassword().isBlank()
+                && userEditDto.getPassword().length() < 3) {
+            result.rejectValue("password", "error.user", "Password should be greater than 3 characters");
+        }
+
         if (result.hasErrors()) {
+            userEditDto.setId(id);
             return "users/edit";
         }
-        user.setId(id);
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+
+        User user = userRepository.findById(id).orElse(null);
+        if (user == null) {
+            return "redirect:/users";
+        }
+
+        user.setName(userEditDto.getName());
+        user.setEmail(userEditDto.getEmail());
+
+        if (userEditDto.getPassword() != null && !userEditDto.getPassword().isBlank()) {
+            user.setPassword(passwordEncoder.encode(userEditDto.getPassword()));
+        }
+
         userRepository.save(user);
         return "redirect:/users";
     }

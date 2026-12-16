@@ -78,7 +78,13 @@ public class OrderServiceImpl implements OrderService {
         Order savedOrder = orderRepository.save(order);
 
         // Оповещаем Наблюдателей
-        eventPublisher.publishEvent(new OrderCreatedEvent(savedOrder));
+        eventPublisher.publishEvent(new OrderCreatedEvent(
+                savedOrder.getId(),
+                user.getName(),
+                user.getEmail(),
+                savedOrder.getItems().size(),
+                savedOrder.getTotalPrice()
+        ));
 
         return savedOrder;
     }
