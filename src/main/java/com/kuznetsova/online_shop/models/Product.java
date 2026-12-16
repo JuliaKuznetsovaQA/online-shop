@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "products", indexes = {
         @Index(name = "idx_product_price", columnList = "price"),
-        @Index(name = "idx_product_category", columnList = "category_id")
+        @Index(name = "idx_product_category_price", columnList = "category_id, price")
 })
 @Data
 @NoArgsConstructor
