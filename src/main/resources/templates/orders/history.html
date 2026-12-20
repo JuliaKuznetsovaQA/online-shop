@@ -47,7 +47,7 @@
             <td>
                 <ul>
                     <li th:each="item : ${order.items}"
-                        th:text="${item.product.title + ' — ' + item.quantity + ' шт. (' + item.price + ' руб.)'}">
+                        th:text="${item.productTitle + ' — ' + item.quantity + ' шт. (' + item.price + ' руб.)'}">
                     </li>
                 </ul>
             </td>

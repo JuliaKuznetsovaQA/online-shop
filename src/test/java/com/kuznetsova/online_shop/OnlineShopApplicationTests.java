@@ -1,12 +1,12 @@
 package com.kuznetsova.online_shop;
 
-import com.kuznetsova.online_shop.models.Category;
-import com.kuznetsova.online_shop.models.Product;
-import com.kuznetsova.online_shop.models.User;
-import com.kuznetsova.online_shop.repositories.CategoryRepository;
-import com.kuznetsova.online_shop.repositories.ProductRepository;
-import com.kuznetsova.online_shop.repositories.UserRepository;
-import com.kuznetsova.online_shop.services.OrderService;
+import com.kuznetsova.online_shop.catalog.internal.Category;
+import com.kuznetsova.online_shop.catalog.internal.Product;
+import com.kuznetsova.online_shop.auth.internal.User;
+import com.kuznetsova.online_shop.catalog.internal.CategoryRepository;
+import com.kuznetsova.online_shop.catalog.internal.ProductRepository;
+import com.kuznetsova.online_shop.auth.internal.UserRepository;
+import com.kuznetsova.online_shop.sales.internal.OrderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
