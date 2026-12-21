@@ -1,88 +1,79 @@
 package com.kuznetsova.online_shop;
 
-import com.kuznetsova.online_shop.catalog.internal.Category;
-import com.kuznetsova.online_shop.catalog.internal.Product;
 import com.kuznetsova.online_shop.auth.internal.User;
-import com.kuznetsova.online_shop.catalog.internal.CategoryRepository;
-import com.kuznetsova.online_shop.catalog.internal.ProductRepository;
 import com.kuznetsova.online_shop.auth.internal.UserRepository;
+import com.kuznetsova.online_shop.catalog.api.CatalogApi;
+import com.kuznetsova.online_shop.catalog.api.ProductInfoDto;
+import com.kuznetsova.online_shop.sales.internal.Order;
+import com.kuznetsova.online_shop.sales.internal.OrderRepository;
 import com.kuznetsova.online_shop.sales.internal.OrderService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.util.Map;
-import java.util.Random;
-import java.util.UUID;
+import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
 class OnlineShopApplicationTests {
 
-	@Autowired private OrderService orderService;
-	@Autowired private UserRepository userRepository;
-	@Autowired private CategoryRepository categoryRepository;
-	@Autowired private ProductRepository productRepository;
+	@Autowired
+	private OrderService orderService;
 
-	private final Random random = new Random();
+	@Autowired
+	private OrderRepository orderRepository;
 
-	@Test
-	void createOrder_shouldDecreaseStock_whenEnoughProducts() {
-		User user = createRandomUser();
-		Category category = createRandomCategory();
+	@Autowired
+	private UserRepository userRepository;
 
-		int initialStock = 10 + random.nextInt(20);
-		int buyQuantity = 1 + random.nextInt(5);
-		Product product = createRandomProduct(category, initialStock);
+	@MockitoBean
+	private CatalogApi catalogApi;
 
-		orderService.createOrder(user.getId(), Map.of(product.getId(), buyQuantity));
+	private User testUser;
 
-		Product updated = productRepository.findById(product.getId()).orElseThrow();
-		assertEquals(initialStock - buyQuantity, updated.getStockQuantity());
+	@BeforeEach
+	void setUp() {
+		orderRepository.deleteAll();
+		userRepository.deleteAll();
+
+		testUser = new User();
+		testUser.setName("Тест Юзер");
+		testUser.setEmail("test@shop.ru");
+		testUser.setPassword("12345");
+		testUser = userRepository.save(testUser);
 	}
 
 	@Test
-	void createOrder_shouldRollbackEntireTransaction_whenSecondProductOutOfStock() {
-		final Long userId = createRandomUser().getId();
-		Category category = createRandomCategory();
+	void createOrder_shouldSaveOrder_whenCatalogConfirmsStock() {
+		ProductInfoDto product = new ProductInfoDto(1L, "Ноутбук", "Описание", new BigDecimal("100000.00"), 5, "Электроника");
+		when(catalogApi.getProductById(1L)).thenReturn(Optional.of(product));
 
-		int firstProductStock = 5 + random.nextInt(10);
-		Product p1 = createRandomProduct(category, firstProductStock);
-		Product p2 = createRandomProduct(category, 1);
+		Order order = orderService.createOrder(testUser.getId(), Map.of(1L, 2));
 
-		// Первый товар есть в наличии, а второго заказываем больше остатка (5 шт. при остатке 1)
-		Map<Long, Integer> cart = Map.of(p1.getId(), 2, p2.getId(), 5);
-
-		assertThrows(IllegalStateException.class, () -> orderService.createOrder(userId, cart));
-
-		// Проверяем откат: остаток первого товара не должен измениться
-		Product p1AfterRollback = productRepository.findById(p1.getId()).orElseThrow();
-		Product p2AfterRollback = productRepository.findById(p2.getId()).orElseThrow();
-		assertEquals(firstProductStock, p1AfterRollback.getStockQuantity());
-		assertEquals(1, p2AfterRollback.getStockQuantity());
+		assertThat(order.getId()).isNotNull();
+		assertThat(order.getTotalPrice()).isEqualByComparingTo("200000.00");
+		verify(catalogApi).reserveStock(1L, 2);
 	}
 
-	private User createRandomUser() {
-		String suffix = UUID.randomUUID().toString().substring(0, 8);
-		User user = new User();
-		user.setName("User_" + suffix);
-		user.setEmail("user_" + suffix + "@test.ru");
-		user.setPassword("hashed_" + suffix);
-		return userRepository.save(user);
-	}
+	@Test
+	void createOrder_shouldRollbackOrder_whenSecondProductOutOfStock() {
+		ProductInfoDto p1 = new ProductInfoDto(1L, "Ноутбук", "Описание", new BigDecimal("100000.00"), 5, "Электроника");
+		ProductInfoDto p2 = new ProductInfoDto(2L, "Мышка", "Описание", new BigDecimal("2000.00"), 1, "Электроника");
 
-	private Category createRandomCategory() {
-		String suffix = UUID.randomUUID().toString().substring(0, 8);
-		return categoryRepository.save(new Category(null, "Category_" + suffix));
-	}
+		when(catalogApi.getProductById(1L)).thenReturn(Optional.of(p1));
+		when(catalogApi.getProductById(2L)).thenReturn(Optional.of(p2));
+		doThrow(new IllegalStateException("Недостаточно товара")).when(catalogApi).reserveStock(2L, 5);
 
-	private Product createRandomProduct(Category category, int stock) {
-		String suffix = UUID.randomUUID().toString().substring(0, 8);
-		BigDecimal price = BigDecimal.valueOf(100 + random.nextInt(9900));
-		return productRepository.save(
-				new Product(null, "Product_" + suffix, "Desc_" + suffix, price, stock, category)
-		);
+		assertThatThrownBy(() -> orderService.createOrder(testUser.getId(), Map.of(1L, 1, 2L, 5)))
+				.isInstanceOf(IllegalStateException.class);
+
+		assertThat(orderRepository.count()).isZero();
 	}
 }

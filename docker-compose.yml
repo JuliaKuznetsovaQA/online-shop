@@ -31,6 +31,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/online_market_db
       SPRING_DATASOURCE_USERNAME: market_user
       SPRING_DATASOURCE_PASSWORD: market_password
+      CATALOG_SERVICE_HOST: host.docker.internal
     depends_on:
       - postgres-db
 

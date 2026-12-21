@@ -1,6 +1,8 @@
 package com.kuznetsova.online_shop.catalog.internal;
 
 import com.kuznetsova.online_shop.auth.api.UserApi;
+import com.kuznetsova.online_shop.catalog.api.CatalogApi;
+import com.kuznetsova.online_shop.catalog.api.ProductInfoDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -20,8 +22,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProductController {
 
-    private final ProductService productService;
-    private final CategoryRepository categoryRepository;
+    private final CatalogApi catalogApi;
     private final UserApi userApi;
 
     @GetMapping
@@ -40,18 +41,18 @@ public class ProductController {
                     .ifPresent(user -> model.addAttribute("currentUser", user));
         }
 
-        Page<Product> productPage;
+        Page<ProductInfoDto> productPage;
 
         if (id != null) {
-            List<Product> singleProduct = productService.findById(id).map(List::of).orElse(List.of());
+            List<ProductInfoDto> singleProduct = catalogApi.getProductById(id).map(List::of).orElse(List.of());
             productPage = new PageImpl<>(singleProduct);
         } else {
             String searchTitle = (title != null) ? title.trim() : "";
-            productPage = productService.searchProducts(searchTitle, categoryId, minPrice, maxPrice, PageRequest.of(page, 20));
+            productPage = catalogApi.searchProducts(searchTitle, categoryId, minPrice, maxPrice, PageRequest.of(page, 20));
         }
 
         model.addAttribute("productPage", productPage);
-        model.addAttribute("categories", categoryRepository.findAll());
+        model.addAttribute("categories", catalogApi.getAllCategories());
         return "products/index";
     }
 }
