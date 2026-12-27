@@ -14,7 +14,6 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -75,17 +74,16 @@ class HttpCatalogClient implements CatalogApi {
 
     @Override
     public Page<ProductInfoDto> searchProducts(String title, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
-        String uri = UriComponentsBuilder.fromPath("/api/v1/products")
-                .queryParamIfPresent("title", Optional.ofNullable(title).filter(s -> !s.isBlank()))
-                .queryParamIfPresent("categoryId", Optional.ofNullable(categoryId))
-                .queryParamIfPresent("minPrice", Optional.ofNullable(minPrice))
-                .queryParamIfPresent("maxPrice", Optional.ofNullable(maxPrice))
-                .queryParam("page", pageable.getPageNumber())
-                .queryParam("size", pageable.getPageSize())
-                .toUriString();
-
         RestPageResponse<ProductInfoDto> response = restClient.get()
-                .uri(uri)
+                .uri(uriBuilder -> uriBuilder
+                        .path("/api/v1/products")
+                        .queryParamIfPresent("title", Optional.ofNullable(title).filter(s -> !s.isBlank()))
+                        .queryParamIfPresent("categoryId", Optional.ofNullable(categoryId))
+                        .queryParamIfPresent("minPrice", Optional.ofNullable(minPrice))
+                        .queryParamIfPresent("maxPrice", Optional.ofNullable(maxPrice))
+                        .queryParam("page", pageable.getPageNumber())
+                        .queryParam("size", pageable.getPageSize())
+                        .build())
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
 
