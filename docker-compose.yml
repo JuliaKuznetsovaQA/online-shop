@@ -32,8 +32,17 @@ services:
       SPRING_DATASOURCE_USERNAME: market_user
       SPRING_DATASOURCE_PASSWORD: market_password
       CATALOG_SERVICE_HOST: host.docker.internal
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on:
       - postgres-db
+    networks:
+      - default
+      - kafka_net
 
 volumes:
   postgres_data:
+
+networks:
+  kafka_net:
+    name: notification-service_default
+    external: true
