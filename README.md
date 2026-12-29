@@ -1,55 +1,80 @@
-# Online Shop (Spring Boot + PostgreSQL + Docker)
+# Online Shop — Эволюция от монолита к микросервисам и Kubernetes
 
-Полнофункциональное веб-приложение интернет-магазина с аутентификацией пользователей, каталогом товаров, комбинированным поиском, транзакционным оформлением заказов и оптимизацией запросов к БД.
+Учебный e-commerce проект на **Java 25** и **Spring Boot 4**, демонстрирующий поэтапный переход от монолитного приложения к распределённой микросервисной архитектуре с синхронным REST API, событийной интеграцией на Apache Kafka и оркестрацией в Kubernetes (`minikube`).
+
+> **Подробный отчёт с замерами, архитектурными обоснованиями и результатами экспериментов по каждому этапу:** [EVOLUTION_REPORT.md](EVOLUTION_REPORT.md)
+
+---
+
+## Архитектура системы (текущий этап)
+
+Система разделена на **3 независимых сервиса** со своими базами данных (паттерн *Database per Service*):
+
+1. **`online-shop` (Maven, порт `8081`)** — входная точка (Thymeleaf UI), управление пользователями и аутентификацией (`auth`), корзина и оформление заказов (`sales`).
+2. **`catalog-service` (Gradle, порт `8082`)** — каталог товаров и категорий, поиск с фильтрацией и пагинацией, резервирование остатков на складе. Общается с `online-shop` по **REST (HTTP)** через `RestClient` с явными таймаутами.
+3. **`notification-service` (Gradle, порт `8083`)** — асинхронный консьюмер событий из **Apache Kafka** (топик `order-created-events`), отправка чеков, аудит-лог и защита от дублей (идемпотентность через таблицу `processed_events`).
+
+### Структура веток в репозитории
+* `main` — исходный монолит (зафиксирован для проверки в институте).
+* `stage-1-modular-monolith` — модульный монолит (`auth`, `catalog`, `sales`, `notification`) и миграции БД через Liquibase.
+* `stage-2-sync-service` — вынос `catalog-service` на Gradle и синхронная интеграция по REST.
+* `stage-3-kafka-events` — вынос `notification-service` и асинхронная интеграция на Apache Kafka (KRaft).
+* `stage-4-k8s` — декларативные манифесты Kubernetes (`k8s/`) и масштабирование реплик в `minikube`.
 
 ---
 
 ## Технологический стек
 
-* **Backend:** Java 25, Spring Boot 4 (Spring Web MVC, Spring Data JPA, Spring Security, Spring Validation)
-* **База данных:** PostgreSQL 15 + pgAdmin 4
-* **ORM:** Hibernate (автоматическая генерация схемы, управление связями, `@EntityGraph`)
-* **Frontend:** HTML5, CSS3, Thymeleaf
-* **Инфраструктура:** Docker, Docker Compose, Maven, Lombok
+* **Backend:** Java 25, Spring Boot 4, Spring MVC, Spring Data JPA (Hibernate 7), Spring Security, Spring Boot Actuator
+* **Сборка:** Maven (`online-shop`), Gradle Groovy DSL (`catalog-service`, `notification-service`)
+* **Базы данных и миграции:** PostgreSQL 15, Liquibase, H2 (для интеграционных тестов)
+* **Брокер сообщений:** Apache Kafka 3.9.0 (режим KRaft без ZooKeeper), Kafka UI
+* **Инфраструктура и оркестрация:** Docker, Docker Compose, Kubernetes (`minikube`, `kubectl`)
 
 ---
 
-## Основной функционал
+## Запуск в Kubernetes (`minikube`)
 
-1. **Аутентификация и безопасность (`Spring Security`):**
-  * Регистрация (`/register`) с валидацией полей и хэшированием паролей через `BCryptPasswordEncoder`.
-  * Вход по email (`/login`) и защита приватных разделов (оформление и история заказов доступны только авторизованным пользователям).
-2. **Каталог товаров и поиск (`/products`):**
-  * Связанные сущности `Product` и `Category` (`@ManyToOne(fetch = FetchType.LAZY)`).
-  * Автоматическая генерация стартовых категорий и **100 000 тестовых товаров** при первом запуске (`DataInitializer`).
-  * Поиск и фильтрация по `ID`, части названия, категории и диапазону цен.
-3. **Оформление заказов и транзакции (`/orders`, `/orders/history`):**
-  * Поддержка мульти-товарных заказов (`Order` + `OrderItem` с `CascadeType.ALL`).
-  * Управление транзакциями через `@Transactional(isolation = Isolation.REPEATABLE_READ)`: контроль остатков на складе, защита от гонки при параллельной покупке и автоматический откат (`ROLLBACK`) при нехватке любого из товаров в чеке.
+Все манифесты находятся в директории [`k8s/`](k8s/) (namespace `online-shop`, 9 подов: 3 БД `StatefulSet`, `Kafka`, 2 реплики `catalog-service`, 2 реплики `notification-service`, `online-shop`):
 
----
-
-## Оптимизация БД и Архитектурные паттерны
-
-* **Решение проблемы `N+1` запросов:** Применена аннотация `@EntityGraph` в `ProductRepository` и `OrderRepository`, объединяющая выборку связанных сущностей в один `JOIN`-запрос.
-* **SQL-индексы и замер производительности:**
-  * На уровне сущности `Product` созданы B-Tree индексы по колонкам `price` и `category_id`.
-  * Реализован структурный паттерн **Decorator** (`TimingProductServiceDecorator`), оборачивающий `ProductServiceImpl` для замера времени выполнения запросов.
-  * **Результаты замера поиска по диапазону цен на 100 000 записях:**
-    * Без индекса (`Seq Scan`): **18–19 мс**
-    * С индексом `idx_product_price` (`Index Scan`): **8–9 мс** *(ускорение более чем в 2 раза)*.
-* **Паттерн Observer (Наблюдатель):** При оформлении заказа `OrderServiceImpl` оповещает независимых подписчиков (`EmailReceiptObserver` — отправка электронного чека, `AuditLogObserver` — запись в журнал аудита).
-
----
-
-## Запуск проекта в Docker (одной командой)
-
-1. Убедитесь, что запущен **Docker Desktop**, и выполните в корне проекта:
+1. **Запустить кластер и включить метрики:**
    ```bash
-   docker compose up -d --build
+   minikube start --cpus=4 --memory=6144
+   minikube addons enable metrics-server
    ```
-2. Дождитесь инициализации базы и загрузки тестовых данных (отследить можно командой `docker logs -f market_app`).
-3. Сервисы будут доступны по адресам:
-  * **Интернет-магазин:** `http://localhost:8081`
-  * **pgAdmin 4:** `http://localhost:8080` (логин: `admin@admin.com`, пароль: `admin`)
-  * **PostgreSQL:** `localhost:5433` (БД: `online_market_db`, пользователь: `market_user`, пароль: `market_password`)
+
+2. **Собрать Docker-образы внутри `minikube` (в каждом из трёх проектов):**
+   ```bash
+   # В папке online-shop:
+   ./mvnw clean package -DskipTests
+   minikube image build -t online-shop:1.0 .
+
+   # В папке catalog-service:
+   ./gradlew clean bootJar
+   minikube image build -t catalog-service:1.0 .
+
+   # В папке notification-service:
+   ./gradlew clean bootJar
+   minikube image build -t notification-service:1.0 .
+   ```
+
+3. **Применить манифесты и дождаться готовности подов:**
+   ```bash
+   kubectl apply -f k8s/
+   kubectl get pods -n online-shop -w
+   ```
+
+4. **Открыть веб-интерфейс магазина:**
+   ```bash
+   minikube service online-shop -n online-shop --url
+   ```
+   Учётная запись администратора по умолчанию: **`admin@shop.ru` / `admin123`**.
+
+---
+
+## Локальный запуск через Docker Compose
+
+Каждый сервис также содержит собственный `docker-compose.yml` для запуска без Kubernetes:
+* `online-shop`: `http://localhost:8081` (PostgreSQL на `5433`, pgAdmin на `8080`)
+* `catalog-service`: `http://localhost:8082/api/v1/products` (PostgreSQL на `5434`)
+* `notification-service`: `http://localhost:8083` (PostgreSQL на `5435`, Kafka на `29092`, Kafka UI на `8090`)

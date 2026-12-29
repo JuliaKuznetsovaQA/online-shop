@@ -1,3 +1,5 @@
 databaseChangeLog:
   - include:
       file: db/changelog/001-modular-monolith-orders.sql
+  - include:
+      file: db/changelog/002-create-users-table.sql

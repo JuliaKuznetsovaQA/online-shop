@@ -22,7 +22,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         // Главная, каталог товаров, регистрация и страница входа доступны всем
-                        .requestMatchers("/", "/products/**", "/register", "/login", "/css/**", "/error").permitAll()
+                        .requestMatchers("/", "/products/**", "/register", "/login", "/css/**", "/error", "/actuator/**").permitAll()
                         .requestMatchers("/users/**").hasRole("ADMIN")
                         // Оформление заказов и список пользователей — только после входа
                         .anyRequest().authenticated()
